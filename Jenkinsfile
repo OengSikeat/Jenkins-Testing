@@ -1,26 +1,24 @@
 pipeline {
     agent any
 
+    environment {
+        BOT_TOKEN = credentials('telegram-bot-token')
+        CHAT_ID   = credentials('telegram-chat-id')
+    }
+
     stages {
 
         stage('Notify Start') {
             steps {
-                withCredentials([
-                    string(credentialsId: 'telegram-bot-token', variable: 'BOT_TOKEN'),
-                    string(credentialsId: 'telegram-chat-id', variable: 'CHAT_ID')
-                ]) {
-                    sh """
-                        curl -s -X POST "https://api.telegram.org/bot$BOT_TOKEN/sendMessage" \
-                        -d chat_id=$CHAT_ID \
-                        -d text="Jenkins build started✅"
-                    """
+                script {
+                    sendTelegramMessage("STARTED 🚀\\nJob: ${env.JOB_NAME}\\nBuild: #${env.BUILD_NUMBER}")
                 }
             }
         }
 
         stage('Build') {
             steps {
-                echo 'Buildingggghghhhh...'
+                echo 'Building...'
             }
         }
 
@@ -35,7 +33,7 @@ pipeline {
                 sshagent(['test-server-ssh']) {
                     sh """
                         ssh -o StrictHostKeyChecking=no root@139.59.98.145 '
-                            echo "SSH connection successful yeeee"
+                            echo "SSH connection successful"
                             whoami
                             hostname
                         '
@@ -43,35 +41,27 @@ pipeline {
                 }
             }
         }
-
-    } // ✅ THIS WAS MISSING
+    }
 
     post {
-
         success {
-            withCredentials([
-                string(credentialsId: 'telegram-bot-token', variable: 'BOT_TOKEN'),
-                string(credentialsId: 'telegram-chat-id', variable: 'CHAT_ID')
-            ]) {
-                sh """
-                    curl -s -X POST "https://api.telegram.org/bot$BOT_TOKEN/sendMessage" \
-                    -d chat_id=$CHAT_ID \
-                    -d text="SUCCESS 🎉\\nJob: ${env.JOB_NAME}\\nBuild: #${env.BUILD_NUMBER}"
-                """
+            script {
+                sendTelegramMessage("SUCCESS ✅\\nJob: ${env.JOB_NAME}\\nBuild: #${env.BUILD_NUMBER}")
             }
         }
 
         failure {
-            withCredentials([
-                string(credentialsId: 'telegram-bot-token', variable: 'BOT_TOKEN'),
-                string(credentialsId: 'telegram-chat-id', variable: 'CHAT_ID')
-            ]) {
-                sh """
-                    curl -s -X POST "https://api.telegram.org/bot$BOT_TOKEN/sendMessage" \
-                    -d chat_id=$CHAT_ID \
-                    -d text="FAILED ❌\\nJob: ${env.JOB_NAME}\\nBuild: #${env.BUILD_NUMBER}"
-                """
+            script {
+                sendTelegramMessage("FAILURE ❌\\nJob: ${env.JOB_NAME}\\nBuild: #${env.BUILD_NUMBER}")
             }
         }
     }
+}
+
+def sendTelegramMessage(String msg) {
+    sh """
+        curl -s -X POST "https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage" \
+        -d chat_id=${env.CHAT_ID} \
+        -d text="${msg}"
+    """
 }

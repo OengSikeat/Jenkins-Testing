@@ -17,7 +17,7 @@ pipeline {
                 sshagent(['test-server-ssh']) {
                     sh """
                         ssh -o StrictHostKeyChecking=no root@165.22.58.78 '
-                            echo "SSH connection successful"
+                            echo "SSH connection successful yeeee"
                             whoami
                             hostname
                         '

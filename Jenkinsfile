@@ -2,6 +2,7 @@ pipeline {
     agent any
 
     stages {
+
         stage('Notify Start') {
             steps {
                 withCredentials([
@@ -16,16 +17,19 @@ pipeline {
                 }
             }
         }
+
         stage('Build') {
             steps {
                 echo 'Buildingggghghhhh...'
             }
         }
+
         stage('Test') {
             steps {
                 echo 'Testing...'
             }
         }
+
         stage('Test SSH Connection') {
             steps {
                 sshagent(['test-server-ssh']) {
@@ -39,7 +43,11 @@ pipeline {
                 }
             }
         }
+
+    } // ✅ THIS WAS MISSING
+
     post {
+
         success {
             withCredentials([
                 string(credentialsId: 'telegram-bot-token', variable: 'BOT_TOKEN'),
